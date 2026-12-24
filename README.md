@@ -40,3 +40,9 @@ Start with the destination list open. Give an agent connected to your device the
 Only the listed destination and train advance the flow. The other options intentionally leave the screen unchanged. Check the exact **Trip booked!** text before resetting with **Start over**.
 
 The UI and artwork live in [Roam.swift](Roam.swift). The automation client runs separately. See [Appium MCP agent modes](https://github.com/appium/appium-mcp/blob/main/docs/experimental-agent-ui.md) and the [iOS snapshot fix](https://github.com/appium/appium-mcp/pull/711) for background.
+
+## Run the same flow with WebdriverIO
+
+The [standalone test](webdriverio/roam.test.mjs) drives Roam through Appium and XCUITest. It taps the three buttons and verifies that **Trip booked!** is visible and matches exactly. Each run relaunches the app. You can run it without an MCP server or an LLM.
+
+See the [WebdriverIO setup guide](webdriverio/README.md) for installation, device configuration and test commands.

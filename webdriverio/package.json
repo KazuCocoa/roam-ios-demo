@@ -1,0 +1,14 @@
+{
+  "name": "roam-wdio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test roam.test.mjs",
+    "appium": "appium server --address 127.0.0.1 --port 4723"
+  },
+  "dependencies": {
+    "appium": "4.0.0",
+    "appium-xcuitest-driver": "13.8.6",
+    "webdriverio": "9.32.0"
+  }
+}
