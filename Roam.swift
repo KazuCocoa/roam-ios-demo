@@ -1,9 +1,24 @@
 import SwiftUI
+#if targetEnvironment(simulator)
+import WebKit
+#endif
 
 @main struct Roam: App {
   var body: some Scene {
     WindowGroup {
-      Trip().onAppear { UIApplication.shared.isIdleTimerDisabled = true }.statusBarHidden()
+      Group {
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-web") {
+          WebTrip()
+        } else {
+          Trip()
+        }
+        #else
+        Trip()
+        #endif
+      }
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+        .statusBarHidden()
         .preferredColorScheme(.light)
     }
   }
@@ -139,3 +154,15 @@ struct Trip: View {
     }.buttonStyle(.plain).accessibilityLabel(title)
   }
 }
+
+#if targetEnvironment(simulator)
+struct WebTrip: UIViewRepresentable {
+  func makeUIView(context: Context) -> WKWebView {
+    let view = WKWebView()
+    view.isInspectable = true
+    view.load(URLRequest(url: URL(string: "http://127.0.0.1:18764/")!))
+    return view
+  }
+  func updateUIView(_ view: WKWebView, context: Context) {}
+}
+#endif
