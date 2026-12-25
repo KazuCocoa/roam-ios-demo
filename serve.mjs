@@ -2,6 +2,8 @@ import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 
 const files = new Map([
+  ['/extended', ['text/html', 'index.html']],
+  ['/extended.js', ['application/javascript', 'extended.js']],
   ['/', ['text/html', 'index.html']],
   ['/flow.js', ['application/javascript', 'flow.js']],
 ]);

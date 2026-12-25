@@ -5,4 +5,9 @@ body{font:16px -apple-system,sans-serif;background:#faf7ed;color:#0e3033;margin:
 <header><small>JAPAN　/　DEMO</small>▲ roam</header>
 <progress max="4"></progress><h1></h1>
 <svg aria-hidden="true" viewBox="0 0 360 170" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="coral"/><stop offset="1" stop-color="#ffe8ab"/></linearGradient></defs><path fill="url(#sky)" d="M0 0H360V120H0Z"/><circle cx="258" cy="47" r="26" fill="#fff6ca"/><path fill="#41768a" d="M0 110L142 33H162L315 110Z"/><path fill="white" d="M90 62L142 33H162L212 60L175 52L162 70L145 49L119 64L126 50Z"/><path fill="#40aaaa" d="M0 108H360V170H0Z"/><path fill="#0e3033" d="M0 84L95 122H0ZM360 79L256 124H360ZM0 135L187 170L360 140V170H0Z"/></svg>
-<main></main><script src="/flow.js"></script></html>
+<main></main><script>
+const script = document.createElement('script');
+const extended = location.pathname === '/extended' || new URLSearchParams(location.search).get('extended') === '1';
+script.src = extended ? 'extended.js' : 'flow.js';
+document.body.append(script);
+</script></html>

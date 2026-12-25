@@ -1,21 +1,15 @@
 import SwiftUI
-#if targetEnvironment(simulator)
 import WebKit
-#endif
 
 @main struct Roam: App {
   var body: some Scene {
     WindowGroup {
       Group {
-        #if targetEnvironment(simulator)
         if ProcessInfo.processInfo.arguments.contains("-web") {
           WebTrip()
         } else {
-          Trip()
+          NativeTrip()
         }
-        #else
-        Trip()
-        #endif
       }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .statusBarHidden()
@@ -155,14 +149,129 @@ struct Trip: View {
   }
 }
 
-#if targetEnvironment(simulator)
 struct WebTrip: UIViewRepresentable {
   func makeUIView(context: Context) -> WKWebView {
     let view = WKWebView()
+    #if targetEnvironment(simulator)
     view.isInspectable = true
-    view.load(URLRequest(url: URL(string: "http://127.0.0.1:18764/")!))
+    let path = extended ? "extended" : ""
+    view.load(URLRequest(url: URL(string: "http://127.0.0.1:18764/\(path)")!))
+    #else
+    guard let page = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "site") else {
+      preconditionFailure("Missing bundled Roam page")
+    }
+    let url = extended ? page.appending(queryItems: [URLQueryItem(name: "extended", value: "1")]) : page
+    view.loadFileURL(url, allowingReadAccessTo: page.deletingLastPathComponent())
+    #endif
     return view
   }
   func updateUIView(_ view: WKWebView, context: Context) {}
 }
-#endif
+
+private let extended = ProcessInfo.processInfo.arguments.contains("-extended")
+
+private struct NativeTrip: View {
+  var body: some View {
+    if extended { ExtendedTrip() } else { Trip() }
+  }
+}
+
+private struct ExtendedTrip: View {
+  @State private var step = 0
+  @State private var query = ""
+  @State private var searched = false
+  @State private var destination = ""
+  @State private var name = ""
+  @State private var email = ""
+  @State private var pin = ""
+  @State private var error = ""
+  @FocusState private var focus: String?
+  private let titles = ["Find a day trip", "Choose a train", "Traveler details", "Review trip", "Trip booked!"]
+  private var matches: [String] {
+    let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    return ["Lake Kawaguchi", "Hakone", "Nikko"].filter {
+      term.isEmpty || $0.localizedCaseInsensitiveContains(term)
+    }
+  }
+
+  private func search() {
+    focus = nil
+    searched = true
+  }
+
+  private func review() {
+    focus = nil
+    if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      error = "Enter a traveler name."
+    } else if email.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]+$"#, options: .regularExpression) == nil {
+      error = "Enter a valid email address."
+    } else if pin.range(of: #"^[0-9]{4}$"#, options: .regularExpression) == nil {
+      error = "Enter a four-digit demo PIN."
+    } else {
+      name = ""
+      email = ""
+      pin = ""
+      error = ""
+      step = 3
+    }
+  }
+
+  private func primary(_ title: String, _ action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      Text(title).bold().foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 34)
+    }.buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
+  }
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 12) {
+        HStack {
+          Text("▲ roam").font(.title2.weight(.black)).foregroundStyle(jade)
+          Spacer()
+          Text("JAPAN  /  DEMO").font(.caption.bold())
+        }
+        ProgressView(value: Double(step + 1), total: 5)
+        Text(titles[step]).font(.title.bold()).accessibilityAddTraits(.isHeader)
+        if step != 2 && focus == nil {
+          Panorama().frame(height: 112).clipShape(RoundedRectangle(cornerRadius: 18))
+        }
+        switch step {
+        case 0:
+          TextField("Destination", text: $query).accessibilityLabel("Destination")
+            .focused($focus, equals: "Destination").submitLabel(.search).onSubmit(search)
+            .onChange(of: query) { searched = false }
+          primary("Search", search)
+          if searched {
+            if matches.isEmpty { Text("No trips found.").bold() }
+            ForEach(matches, id: \.self) { place in
+              Button(place) {
+                destination = place
+                query = ""
+                searched = false
+                step = 1
+              }.frame(maxWidth: .infinity, minHeight: 46).background(.white, in: RoundedRectangle(cornerRadius: 14))
+            }
+          }
+        case 1:
+          Text(destination)
+          primary("08:30 Express") { step = 2 }
+        case 2:
+          Text("Use fictional details only.").font(.subheadline)
+          TextField("Traveler name", text: $name).accessibilityLabel("Traveler name").focused($focus, equals: "Name")
+          TextField("Email", text: $email).keyboardType(.emailAddress).accessibilityLabel("Email").focused($focus, equals: "Email")
+          SecureField("Demo PIN", text: $pin).keyboardType(.numberPad).accessibilityLabel("Demo PIN").focused($focus, equals: "PIN")
+          if !error.isEmpty { Text(error).foregroundStyle(.red).font(.subheadline.bold()) }
+          primary("Review", review)
+        case 3:
+          Text(destination).font(.headline)
+          Text("08:30 Express")
+          primary("Confirm trip") { step = 4 }
+        default:
+          Text(destination).font(.headline)
+          primary("Start over") { destination = ""; step = 0 }
+        }
+      }.padding(20).textFieldStyle(.roundedBorder).textInputAutocapitalization(.never)
+        .autocorrectionDisabled().tint(jade).foregroundStyle(ink)
+    }.background(Color(red: 0.98, green: 0.97, blue: 0.93))
+  }
+}

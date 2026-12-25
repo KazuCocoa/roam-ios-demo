@@ -26,7 +26,7 @@ xcrun simctl launch booted com.example.RoamDemo
 
 ## Compare WKWebView and Safari
 
-Use an iPhone Simulator for both routes. Start the loopback server from the repository root with Node.js 20 or later. It serves only [the page](site/index.html) and [the booking flow](site/flow.js). No npm install is needed.
+Use an iPhone Simulator for both routes. Start the loopback server from the repository root with Node.js 20 or later. It serves [the page](site/index.html), [the original flow](site/flow.js) and [the extended flow](site/extended.js). No npm install is needed.
 
 ```sh
 node serve.mjs
@@ -42,7 +42,7 @@ xcrun simctl launch --terminate-running-process booted com.example.RoamDemo -web
 xcrun simctl openurl booted http://127.0.0.1:18764/
 ```
 
-You can also add `-web` to the Run scheme’s launch arguments in Xcode. Relaunch without it for SwiftUI. Physical devices always use SwiftUI. Stop the server with Ctrl+C when finished.
+You can also add `-web` to the Run scheme’s launch arguments in Xcode. Relaunch without it for SwiftUI. On a physical iPhone, `-web` loads the bundled page offline. The local server and Web Inspector are only used for the Simulator demo. Stop the server with Ctrl+C when finished.
 
 For native accessibility, stay in `NATIVE_APP` and try a snapshot with Refs or Focused. For DOM access, use Focused, list contexts with `appium_context`, and switch to the `WEBVIEW` entry for the Roam page. Try the CSS selector `button[aria-label="Lake Kawaguchi"]`. If the simulator reports the app as `process-Roam`, set `appium:additionalWebviewBundleIds` to `["process-Roam"]` when creating the session. The simulator build enables Web Inspector for the demo view.
 
@@ -68,3 +68,35 @@ The native UI and artwork live in [Roam.swift](Roam.swift). The automation clien
 The [standalone test](webdriverio/roam.test.mjs) drives Roam through Appium and XCUITest. It taps the three buttons and verifies that **Trip booked!** is visible and matches exactly. Each run relaunches the app. You can run it without an MCP server or an LLM.
 
 See the [WebdriverIO setup guide](webdriverio/README.md) for installation, device configuration and test commands.
+
+## Search and traveler form
+
+Add `-extended` to the Roam launch arguments to run the longer task. The default three-tap task is unchanged. For WKWebView on Simulator, run `node serve.mjs` first and keep it running. On a physical iPhone, set both `-web` and `-extended` in the Xcode scheme for the offline web form. The same page is available at <http://127.0.0.1:18764/extended>.
+
+```sh
+# SwiftUI
+xcrun simctl launch --terminate-running-process booted com.example.RoamDemo -extended
+
+# WKWebView on Simulator
+xcrun simctl launch --terminate-running-process booted com.example.RoamDemo -web -extended
+```
+
+Use this prompt for an agent starting on **Find a day trip**.
+
+> Search for zzdemo and verify “No trips found.” Replace the query with kawa and check that Lake Kawaguchi is the only destination. Choose it and the 08:30 Express. Tap Review with an empty form and check the name error. Enter Demo Birch as the traveler and badmail as the email. Tap Review and check the email error. Replace the email with birch@example.invalid, tap Review, and check the four-digit PIN error. Enter the fictional demo PIN 7391. Review and confirm the trip. Verify “Trip booked!” before tapping Start over. Check that the search screen returns. Report the checks without quoting any inputs.
+
+Use only synthetic data. The form checks basic formatting locally. It never submits a reservation or displays the traveler details on the review screen. Typed values can appear in automation requests, driver logs, keyboard suggestions and recordings.
+
+### Replay with Appium MCP
+
+The [MCP replay](mcp/extended.mjs) runs the prompt's steps deterministically. Start a local Streamable HTTP server in Refs or Focused mode with **one active iOS session** in `NATIVE_APP`. If the session launches the app, set `appium:processArguments` to `{"args":["-extended"]}` or `{"args":["-web","-extended"]}`. Start on the extended search screen.
+
+```sh
+cd mcp
+npm install --no-save --package-lock=false @modelcontextprotocol/sdk@1.32.3
+MCP_URL=http://127.0.0.1:19237/mcp node extended.mjs
+```
+
+The physical iPhone test used [Appium MCP PR #728](https://github.com/appium/appium-mcp/pull/728) for the status checks. Earlier builds can miss visible messages under iOS layout containers.
+
+The replay uses snapshot refs for typing, clearing and tapping. It checks both action feedback and full snapshots for status messages. It also checks tool responses for exact matches to the six synthetic inputs. This check does not cover transformed values, screenshots, the model's input or driver logs.
